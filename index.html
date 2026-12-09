@@ -8,17 +8,25 @@
 <style>
   :root{--bg:#f4f5f7;--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--pri:#111827;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--soft:#f9fafb}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-  header{background:#0f172a;color:#fff;position:sticky;top:0;z-index:5;box-shadow:0 1px 0 #ffffff14,0 4px 14px #0f172a26}
-  .hwrap{max-width:760px;margin:0 auto;padding:12px 14px;display:flex;align-items:center;gap:12px}
-  .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:grid;place-items:center;flex:none}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);font-size:15px;min-height:100vh;
+    background:
+      radial-gradient(900px 520px at 0% 0%, #c7d2fe 0%, transparent 60%),
+      radial-gradient(800px 500px at 100% 10%, #bae6fd 0%, transparent 58%),
+      radial-gradient(900px 600px at 50% 110%, #ddd6fe 0%, transparent 60%),
+      #f1f5f9;
+    background-attachment:fixed}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:radial-gradient(#0f172a14 1px, transparent 1px);background-size:22px 22px}
+  .card{box-shadow:0 6px 24px #0f172a0d}
+  .topbar{display:flex;align-items:center;gap:12px;background:#ffffffcc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff;border-radius:14px;padding:10px 12px;margin-bottom:14px;box-shadow:0 6px 24px #0f172a0d}
+  .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:grid;place-items:center;flex:none;box-shadow:0 6px 16px #6366f155}
   .logo svg{width:22px;height:22px}
-  .htxt{flex:1;min-width:0} .htxt b{display:block;font-size:17px;letter-spacing:.01em}
-  .htxt small{display:block;font-size:12.5px;color:#cbd5e1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rolepill{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:#ffffff1a;color:#e2e8f0;white-space:nowrap}
-  .rolepill.store{background:#0ea5e933;color:#7dd3fc} .rolepill.ho{background:#f59e0b33;color:#fcd34d}
-  header button{background:#ffffff10;border:1px solid #ffffff30;color:#fff;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
-  header button:hover{background:#ffffff22}
+  .logo.big{width:58px;height:58px;border-radius:16px;margin:0 auto 12px} .logo.big svg{width:30px;height:30px}
+  .htxt{flex:1;min-width:0} .htxt b{display:block;font-size:16px}
+  .htxt small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rolepill{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:99px;white-space:nowrap}
+  .rolepill.store{background:#e0f2fe;color:#0369a1} .rolepill.ho{background:#fef3c7;color:#92400e}
+  .topbar button{background:#fff;border:1px solid var(--line);color:var(--ink);padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
   @media(max-width:420px){.rolepill{display:none}}
   main{max-width:760px;margin:0 auto;padding:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -58,25 +66,28 @@
   .filters input,.filters select{padding:8px;font-size:14px}
   .stat{font-size:13px;color:var(--mute)}
   a{color:#1d4ed8}
-  #vLogin{max-width:420px;margin:max(24px, calc(50vh - 220px)) auto 0;padding:22px;box-shadow:0 10px 30px #0f172a14}
+  #vLogin{max-width:420px;margin:max(24px, calc(50vh - 290px)) auto 0;padding:26px 22px;box-shadow:0 20px 50px #0f172a1f;border-color:#fff}
   .lhead{text-align:center;margin-bottom:16px} .lhead b{display:block;font-size:20px} .lhead span{font-size:13px;color:var(--mute)}
   #vLogin .stat{text-align:center}
   .overlay{position:fixed;inset:0;background:#0006;display:flex;align-items:center;justify-content:center;z-index:20;color:#fff;font-weight:600}
 </style>
 </head>
 <body>
-<header><div class="hwrap">
-  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
-  <div class="htxt"><b>Adajan Billing</b><small id="who">Billing entry &amp; invoice tracking</small></div>
-  <span id="rolePill" class="rolepill hide"></span>
-  <button id="logoutBtn" class="hide" onclick="logout()">Logout</button>
-</div></header>
 <main>
+  <div id="topbar" class="topbar hide">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+    <div class="htxt"><b>Adajan Billing</b><small id="who"></small></div>
+    <span id="rolePill" class="rolepill"></span>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+  </div>
   <div id="msg"></div>
 
   <!-- LOGIN -->
   <section id="vLogin" class="card">
-    <div class="lhead"><b>Welcome</b><span>Login to continue</span></div>
+    <div class="lhead">
+      <div class="logo big"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div>
+      <b>Adajan Billing</b><span>Billing entry &amp; invoice tracking</span>
+    </div>
     <div class="tabs">
       <button id="tStore" class="on" onclick="setRole('store')">Store</button>
       <button id="tHo" onclick="setRole('ho')">HO Finance</button>
@@ -243,7 +254,7 @@ async function doLogin(){
     AUTH = a;
     try{ localStorage.setItem('billAuth', JSON.stringify({role:a.role, store:a.store})); }catch(e){}
     say('');
-    $('vLogin').classList.add('hide'); $('logoutBtn').classList.remove('hide');
+    $('vLogin').classList.add('hide'); $('topbar').classList.remove('hide');
     $('who').textContent = a.role==='store' ? STORE : 'All entries · Invoice No.';
     $('rolePill').textContent = a.role==='store' ? 'Store' : 'HO Finance';
     $('rolePill').className = 'rolepill ' + a.role;
