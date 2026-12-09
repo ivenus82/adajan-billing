@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Adajan Billing Entry</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--ink:#111827;--mute:#6b7280;--line:#e5e7eb;--pri:#111827;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--soft:#f9fafb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--pri);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+  header b{font-size:16px} header small{opacity:.75;display:block;font-size:12px}
+  header button{background:transparent;border:1px solid #fff6;color:#fff;padding:6px 10px;border-radius:8px}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  label .req{color:var(--bad)}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid #11182733;border-color:#111827}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.row{grid-template-columns:1fr}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--pri)} .btn.full{width:100%} .btn:disabled{opacity:.5}
+  .btn.sm{padding:7px 10px;font-size:13px}
+  .scanrow{display:flex;gap:8px} .scanrow input{flex:1;font-family:ui-monospace,Menlo,monospace;letter-spacing:.03em}
+  #reader{width:100%;margin-top:10px;border-radius:10px;overflow:hidden}
+  .prod{margin-top:10px;padding:12px;border-radius:10px;background:var(--soft);border:1px dashed var(--line);font-size:14px}
+  .prod.ok{border:1px solid #bbf7d0;background:#f0fdf4} .prod.bad{border:1px solid #fecaca;background:#fef2f2}
+  .prod .code{font-weight:700;font-size:16px} .prod .meta{color:var(--mute);font-size:12px;margin-top:4px}
+  .warn{color:var(--warn);font-size:13px;margin-top:6px;font-weight:600}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg button{padding:11px 6px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink)}
+  .seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .photo{display:flex;align-items:center;gap:10px;margin-top:6px} .photo img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .hide{display:none!important}
+  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:12px}
+  .msg.ok{background:#dcfce7;color:#14532d} .msg.err{background:#fee2e2;color:#7f1d1d} .msg.info{background:#e0f2fe;color:#0c4a6e}
+  .tabs{display:flex;gap:6px;margin-bottom:12px} .tabs button{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;color:var(--ink)}
+  .tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .list .it{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+  .list .it:first-child{border-top:0}
+  .it .top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+  .it .sub{color:var(--mute);font-size:12px;margin-top:2px}
+  .pill{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+  .pill.p{background:#fef3c7;color:#92400e} .pill.d{background:#dcfce7;color:#14532d}
+  .invrow{display:flex;gap:6px;margin-top:8px} .invrow input{flex:1;padding:8px 10px;font-size:14px}
+  .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} @media(max-width:600px){.filters{grid-template-columns:1fr 1fr}}
+  .filters input,.filters select{padding:8px;font-size:14px}
+  .stat{font-size:13px;color:var(--mute)}
+  a{color:#1d4ed8}
+  .overlay{position:fixed;inset:0;background:#0006;display:flex;align-items:center;justify-content:center;z-index:20;color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div><b>Store Billing Entry</b><small id="who">Not logged in</small></div>
+  <button id="logoutBtn" class="hide" onclick="logout()">Logout</button>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <!-- LOGIN -->
+  <section id="vLogin" class="card">
+    <div class="tabs">
+      <button id="tStore" class="on" onclick="setRole('store')">Store</button>
+      <button id="tHo" onclick="setRole('ho')">HO Finance</button>
+    </div>
+    <p id="storeName" style="font-weight:700;margin:4px 0 0"></p>
+    <label>PIN <span class="req">*</span></label>
+    <input id="lPin" type="password" inputmode="numeric" autocomplete="off">
+    <div style="margin-top:14px"><button class="btn full" onclick="doLogin()">Login</button></div>
+    <p class="stat" id="stockInfo" style="margin-top:12px"></p>
+  </section>
+
+  <!-- STORE: ENTRY FORM -->
+  <section id="vStore" class="hide">
+    <div class="tabs">
+      <button id="sNew" class="on" onclick="storeTab('new')">New Entry</button>
+      <button id="sList" onclick="storeTab('list')">My Entries</button>
+    </div>
+
+    <div id="sNewBox">
+      <div class="card">
+        <h2>Customer</h2>
+        <label>Customer Name <span class="req">*</span></label><input id="fName">
+        <div class="row">
+          <div><label>Mobile No. <span class="req">*</span></label><input id="fMobile" inputmode="numeric" maxlength="10"></div>
+          <div><label>Mail ID</label><input id="fMail" type="email"></div>
+        </div>
+        <label>Address</label><input id="fAddress">
+        <div class="row">
+          <div><label>PinCode</label><input id="fPin" inputmode="numeric" maxlength="6"></div>
+          <div><label>GST No. (if any)</label><input id="fGst" maxlength="15" style="text-transform:uppercase"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Product</h2>
+        <label>IMEI / Serial No. <span class="req">*</span></label>
+        <div class="scanrow">
+          <input id="fSerial" placeholder="Scan barcode" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();lookup()}">
+          <button class="btn" onclick="startScan()">Scan</button>
+        </div>
+        <div id="reader" class="hide"></div>
+        <div id="scanCtl" class="hide" style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn ghost sm" onclick="stopScan()">Close camera</button>
+        </div>
+        <div id="photoScan" class="hide" style="margin-top:8px">
+          <label>Live camera not available here. Take a photo of the barcode:</label>
+          <input type="file" accept="image/*" capture="environment" onchange="scanFromPhoto(this)">
+        </div>
+        <div id="prodBox" class="prod">Scan the IMEI / Serial barcode on the box. Item Code and Item Name will fill automatically.</div>
+        <label>Item Code</label><input id="fItemCode" readonly>
+        <label>Item Name</label><input id="fItemName" readonly>
+        <label>Product Price <span class="req">*</span></label><input id="fPrice" type="number" inputmode="decimal" oninput="syncAmounts()">
+      </div>
+
+      <div class="card">
+        <h2>Payment</h2>
+        <label>Payment By <span class="req">*</span></label>
+        <div class="seg" id="paySeg">
+          <button data-m="Cash" onclick="setPay('Cash')">Cash</button>
+          <button data-m="Card" onclick="setPay('Card')">Card</button>
+          <button data-m="Cash + Card" onclick="setPay('Cash + Card')">Cash + Card</button>
+        </div>
+        <div id="cashBox" class="hide"><label>Cash Received <span class="req">*</span></label><input id="fCash" type="number" inputmode="decimal"></div>
+        <div id="cardBox" class="hide">
+          <label>Card Amount <span class="req">*</span></label><input id="fCard" type="number" inputmode="decimal">
+          <label>Card Slip Photo <span class="req">*</span></label>
+          <input id="fSlip" type="file" accept="image/*" capture="environment" onchange="slipPicked(this)">
+          <div class="photo hide" id="slipPrev"><img id="slipImg"><span class="stat">Slip photo ready</span></div>
+        </div>
+      </div>
+
+      <button class="btn full" id="saveBtn" onclick="save(false)">Save Entry</button>
+      <button class="btn ghost full" style="margin-top:8px" onclick="save(true)">Save &amp; Next Product (same customer)</button>
+      <p class="stat" style="text-align:center">Invoice No. is filled by HO finance.</p>
+    </div>
+
+    <div id="sListBox" class="card hide">
+      <h2>My Entries</h2>
+      <div class="filters" style="grid-template-columns:1fr 1fr auto">
+        <input type="date" id="sFrom"><input type="date" id="sTo">
+        <button class="btn sm" onclick="loadMine()">Show</button>
+      </div>
+      <div class="list" id="myList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- HO -->
+  <section id="vHo" class="hide">
+    <div class="tabs">
+      <button id="hInv" class="on" onclick="hoTab('inv')">Invoice No.</button>
+      <button id="hStock" onclick="hoTab('stock')">Upload Stock</button>
+    </div>
+
+    <div id="hInvBox" class="card">
+      <h2>Entries</h2>
+      <div class="filters">
+        <select id="hStatus"><option value="Pending">Pending invoice</option><option value="Done">Invoiced</option><option value="All">All</option></select>
+        <input type="date" id="hFrom"><input type="date" id="hTo">
+      </div>
+      <div class="scanrow" style="margin-top:8px">
+        <input id="hQ" placeholder="Search name, mobile, IMEI…" onkeydown="if(event.key==='Enter')loadHo()">
+        <button class="btn sm" onclick="loadHo()">Show</button>
+      </div>
+      <p class="stat" id="hCount"></p>
+      <div class="list" id="hoList"></div>
+    </div>
+
+    <div id="hStockBox" class="card hide">
+      <h2>Upload Stock Summary</h2>
+      <p class="stat">Choose the latest <b>Stock Summary with Value</b> Excel. Only rows with Serial No. / IMEI are kept. Upload as often as you like (daily or hourly); the old stock list is replaced.</p>
+      <input type="file" id="stockFile" accept=".xlsx,.xls">
+      <div style="margin-top:12px"><button class="btn full" onclick="uploadStock()">Upload</button></div>
+      <p class="stat" id="upInfo" style="margin-top:12px"></p>
+    </div>
+  </section>
+</main>
+<div id="busy" class="overlay hide"><span id="busyTxt">Please wait…</span></div>
+
+<script>
+let STORE = '', AUTH = null, ROLE = 'store', PAY = '', SLIP = '', FOUND = null, qr = null;
+const $ = id => document.getElementById(id);
+
+// ===== paste your Apps Script Web app URL here =====
+const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+async function call(fn, ...args){
+  if(API_URL.indexOf('script.google.com') < 0) throw new Error('API_URL not set in index.html');
+  let res;
+  try{
+    // text/plain body avoids the CORS preflight that Apps Script cannot answer
+    res = await fetch(API_URL, { method:'POST', body: JSON.stringify({ action: fn, args }) });
+  }catch(e){ throw new Error('No internet / server not reachable. Try again.'); }
+  let j;
+  try{ j = await res.json(); }catch(e){ throw new Error('Server error ('+res.status+'). Check the Apps Script deployment.'); }
+  if(!j.ok) throw new Error(j.error || 'Error');
+  return j.data;
+}
+function busy(on, t){ $('busy').classList.toggle('hide', !on); if(t) $('busyTxt').textContent = t; }
+function say(t, kind){ $('msg').innerHTML = t ? `<div class="msg ${kind||'info'}">${esc(t)}</div>` : ''; if(t) window.scrollTo({top:0,behavior:'smooth'}); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function cleanErr(e){ return String(e.message||e).replace(/^Exception:\s*/,'').replace(/^Error:\s*/,''); }
+
+/* ---------- login ---------- */
+function setRole(r){
+  ROLE = r;
+  $('tStore').classList.toggle('on', r==='store'); $('tHo').classList.toggle('on', r==='ho');
+  $('storeName').classList.toggle('hide', r!=='store');
+}
+async function init(){
+  try{
+    const d = await call('getInit');
+    STORE = d.store; $('storeName').textContent = 'Store: ' + d.store;
+    $('stockInfo').textContent = d.lastStock ? `Stock last updated: ${d.lastStock} (${d.stockRows} serials)` : 'Stock not uploaded yet.';
+    try{
+      const saved = JSON.parse(localStorage.getItem('billAuth')||'null');
+      if(saved) setRole(saved.role);
+    }catch(e){}
+  }catch(e){ say(cleanErr(e),'err'); }
+}
+async function doLogin(){
+  const a = { role: ROLE, store: ROLE==='store' ? STORE : '', pin: $('lPin').value.trim() };
+  busy(true,'Logging in…');
+  try{
+    await call('login', a);
+    AUTH = a;
+    try{ localStorage.setItem('billAuth', JSON.stringify({role:a.role, store:a.store})); }catch(e){}
+    say('');
+    $('vLogin').classList.add('hide'); $('logoutBtn').classList.remove('hide');
+    $('who').textContent = a.role==='store' ? a.store : 'HO Finance';
+    if(a.role==='store'){ $('vStore').classList.remove('hide'); $('sFrom').value=$('sTo').value=today(); }
+    else { $('vHo').classList.remove('hide'); $('hFrom').value = ''; $('hTo').value = ''; loadHo(); }
+  }catch(e){ say(cleanErr(e),'err'); }
+  busy(false);
+}
+function logout(){ AUTH=null; location.reload(); }
+
+/* ---------- store tabs ---------- */
+function storeTab(t){
+  $('sNew').classList.toggle('on', t==='new'); $('sList').classList.toggle('on', t==='list');
+  $('sNewBox').classList.toggle('hide', t!=='new'); $('sListBox').classList.toggle('hide', t!=='list');
+  if(t==='list') loadMine();
+}
+
+/* ---------- scanning ---------- */
+function makeQr(){
+  if(qr) return qr;
+  const F = Html5QrcodeSupportedFormats;
+  qr = new Html5Qrcode('reader', { verbose:false,
+    formatsToSupport:[F.QR_CODE,F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.DATA_MATRIX,F.PDF_417],
+    experimentalFeatures:{ useBarCodeDetectorIfSupported:true } });
+  return qr;
+}
+async function startScan(){
+  $('reader').classList.remove('hide'); $('scanCtl').classList.remove('hide');
+  try{
+    await makeQr().start({ facingMode:'environment' }, { fps:12, qrbox:(w,h)=>({width:Math.min(w*0.9,340), height:Math.min(h*0.5,140)}) },
+      txt => { onScanned(txt); stopScan(); }, () => {});
+  }catch(e){
+    $('reader').classList.add('hide'); $('scanCtl').classList.add('hide');
+    $('photoScan').classList.remove('hide');
+  }
+}
+async function stopScan(){
+  try{ if(qr && qr.isScanning) await qr.stop(); }catch(e){}
+  $('reader').classList.add('hide'); $('scanCtl').classList.add('hide');
+}
+async function scanFromPhoto(inp){
+  const f = inp.files[0]; if(!f) return;
+  $('reader').classList.remove('hide');
+  try{ const txt = await makeQr().scanFile(f, false); onScanned(txt); }
+  catch(e){ say('Could not read the barcode in the photo. Take a closer, sharper photo of the IMEI / Serial barcode.','err'); }
+  $('reader').classList.add('hide'); inp.value='';
+}
+function onScanned(txt){
+  if(navigator.vibrate) navigator.vibrate(80);
+  $('fSerial').value = String(txt).trim();
+  lookup();
+}
+async function lookup(){
+  const code = $('fSerial').value.trim();
+  if(!code) return;
+  setProd(null); $('prodBox').className='prod'; $('prodBox').textContent='Looking up '+code+'…';
+  try{
+    const r = await call('lookupSerial', AUTH, code);
+    if(!r.found){
+      $('prodBox').className='prod bad';
+      $('prodBox').innerHTML = `<b>${esc(r.scanned)}</b> not found in stock.<div class="meta">If you scanned the UPC/EAN barcode, scan the IMEI or Serial No. barcode instead. If the item is new, ask HO to upload the latest stock file.</div>`;
+      FOUND = null; return;
+    }
+    FOUND = r.found;
+    $('fSerial').value = r.found.serial;
+    setProd(r.found);
+    let warn = '';
+    if(r.found.branch && r.found.branch !== AUTH.store) warn += `<div class="warn">⚠ This item is in stock at ${esc(r.found.branch)}, not ${esc(AUTH.store)}.</div>`;
+    if(r.alreadyBilled) warn += `<div class="warn">⚠ Already billed: ${esc(r.alreadyBilled.entryId)} on ${esc(r.alreadyBilled.date)} at ${esc(r.alreadyBilled.store)}.</div>`;
+    $('prodBox').className = 'prod ok';
+    $('prodBox').innerHTML = `<div class="code">${esc(r.found.itemCode)}</div><div>${esc(r.found.itemName)}</div>
+      <div class="meta">${esc(r.found.lob||'')} · Stock at ${esc(r.found.branch||'-')}</div>${warn}`;
+    $('fPrice').focus();
+  }catch(e){ $('prodBox').className='prod bad'; $('prodBox').textContent = cleanErr(e); }
+}
+function setProd(p){
+  $('fItemCode').value = p ? p.itemCode : ''; $('fItemName').value = p ? p.itemName : '';
+}
+
+/* ---------- payment ---------- */
+function setPay(m){
+  PAY = m;
+  document.querySelectorAll('#paySeg button').forEach(b => b.classList.toggle('on', b.dataset.m===m));
+  $('cashBox').classList.toggle('hide', m==='Card'); $('cardBox').classList.toggle('hide', m==='Cash');
+  syncAmounts();
+}
+function syncAmounts(){
+  const p = $('fPrice').value;
+  if(PAY==='Cash') $('fCash').value = p;
+  if(PAY==='Card') $('fCard').value = p;
+}
+function slipPicked(inp){
+  const f = inp.files[0]; if(!f){ SLIP=''; return; }
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const s = Math.min(1, 1400/Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.72);
+    SLIP = data.split(',')[1]; $('slipImg').src = data; $('slipPrev').classList.remove('hide');
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => say('Could not read the photo. Try again.','err');
+  img.src = url;
+}
+
+/* ---------- save ---------- */
+async function save(keepCustomer){
+  const d = {
+    customerName:$('fName').value, mobile:$('fMobile').value, mail:$('fMail').value, address:$('fAddress').value,
+    pincode:$('fPin').value, gst:$('fGst').value,
+    serial:$('fSerial').value.trim(), itemCode:$('fItemCode').value, itemName:$('fItemName').value,
+    stockBranch: FOUND ? FOUND.branch : '',
+    price:$('fPrice').value, paymentBy:PAY,
+    cash: PAY==='Card' ? '' : $('fCash').value, card: PAY==='Cash' ? '' : $('fCard').value,
+    slipBase64: PAY==='Cash' ? '' : SLIP
+  };
+  busy(true,'Saving…');
+  try{
+    const r = await call('saveEntry', AUTH, d);
+    say('Saved. Entry ID: '+r.entryId,'ok');
+    resetForm(keepCustomer);
+  }catch(e){ say(cleanErr(e),'err'); }
+  busy(false);
+}
+function resetForm(keepCustomer){
+  if(!keepCustomer) ['fName','fMobile','fMail','fAddress','fPin','fGst'].forEach(id => $(id).value='');
+  ['fSerial','fPrice','fCash','fCard'].forEach(id => $(id).value='');
+  setProd(null); FOUND=null; SLIP=''; $('fSlip').value=''; $('slipPrev').classList.add('hide');
+  PAY=''; document.querySelectorAll('#paySeg button').forEach(b=>b.classList.remove('on'));
+  $('cashBox').classList.add('hide'); $('cardBox').classList.add('hide');
+  $('prodBox').className='prod'; $('prodBox').textContent='Scan the next IMEI / Serial barcode.';
+}
+
+/* ---------- lists ---------- */
+function itemHtml(r, ho){
+  const inv = r['Invoice No.'];
+  const pay = r['Payment By'] + (r['Cash Received']?` · Cash ₹${r['Cash Received']}`:'') + (r['Card Amount']?` · Card ₹${r['Card Amount']}`:'');
+  const slip = r['Card Slip Photo'] ? ` · <a href="${esc(r['Card Slip Photo'])}" target="_blank">Slip photo</a>` : '';
+  return `<div class="it">
+    <div class="top"><span>${esc(r['Customer Name'])} · ₹${esc(r['Product Price'])}</span>
+      <span class="pill ${inv?'d':'p'}">${inv?esc(inv):'Pending invoice'}</span></div>
+    <div class="sub">${esc(r['Entry ID'])} · ${esc(r['Entry Date'])} ${esc(r['Entry Time'])} · ${esc(r['Mobile No.'])}</div>
+    <div class="sub">${esc(r['Item Code'])} · ${esc(r['Item Name'])} · ${esc(r['IMEI / Serial No.'])}</div>
+    <div class="sub">${esc(pay)}${slip}${r['GST No.']?' · GST '+esc(r['GST No.']):''}</div>
+    ${ho && !inv ? `<div class="invrow"><input placeholder="Invoice No." id="inv_${esc(r['Entry ID'])}" onkeydown="if(event.key==='Enter')saveInv('${esc(r['Entry ID'])}')"><button class="btn sm" onclick="saveInv('${esc(r['Entry ID'])}')">Save</button></div>`:''}
+  </div>`;
+}
+async function loadMine(){
+  $('myList').innerHTML = '<p class="stat">Loading…</p>';
+  try{
+    const rows = await call('getEntries', AUTH, { from:$('sFrom').value, to:$('sTo').value, status:'All' });
+    $('myList').innerHTML = rows.length ? rows.map(r=>itemHtml(r,false)).join('') : '<p class="stat">No entries.</p>';
+  }catch(e){ $('myList').innerHTML = `<p class="stat">${esc(cleanErr(e))}</p>`; }
+}
+function hoTab(t){
+  $('hInv').classList.toggle('on', t==='inv'); $('hStock').classList.toggle('on', t==='stock');
+  $('hInvBox').classList.toggle('hide', t!=='inv'); $('hStockBox').classList.toggle('hide', t!=='stock');
+}
+async function loadHo(){
+  $('hoList').innerHTML = '<p class="stat">Loading…</p>';
+  try{
+    const rows = await call('getEntries', AUTH, { status:$('hStatus').value, from:$('hFrom').value, to:$('hTo').value, q:$('hQ').value });
+    $('hCount').textContent = rows.length + ' entries' + (rows.length>=500?' (showing latest 500)':'');
+    $('hoList').innerHTML = rows.length ? rows.map(r=>itemHtml(r,true)).join('') : '<p class="stat">No entries.</p>';
+  }catch(e){ $('hoList').innerHTML = `<p class="stat">${esc(cleanErr(e))}</p>`; }
+}
+async function saveInv(id){
+  const v = $('inv_'+id).value.trim();
+  if(!v) return say('Enter Invoice No.','err');
+  busy(true,'Saving invoice…');
+  try{ await call('setInvoice', AUTH, id, v); say('Invoice '+v.toUpperCase()+' saved for '+id,'ok'); loadHo(); }
+  catch(e){ say(cleanErr(e),'err'); }
+  busy(false);
+}
+
+/* ---------- stock upload (HO) ---------- */
+function loadXlsxLib(){
+  return new Promise((res, rej) => {
+    if(window.XLSX) return res();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload = res; s.onerror = () => rej(new Error('Could not load Excel reader.'));
+    document.head.appendChild(s);
+  });
+}
+async function uploadStock(){
+  const f = $('stockFile').files[0];
+  if(!f) return say('Choose the stock Excel file.','err');
+  busy(true,'Reading Excel…');
+  try{
+    await loadXlsxLib();
+    const wb = XLSX.read(await f.arrayBuffer(), { type:'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true });
+    // find the header row
+    let h = -1;
+    for(let i=0;i<Math.min(rows.length,15);i++){ if((rows[i]||[]).map(x=>String(x||'').trim()).includes('Item Code')){ h=i; break; } }
+    if(h<0) throw new Error('Header "Item Code" not found in the Excel.');
+    const hdr = rows[h].map(x=>String(x||'').trim());
+    const ix = n => hdr.indexOf(n);
+    const iSer=ix('Serial No.'), iImei=ix('IMEI'), iCode=ix('Item Code'), iName=ix('Item_Name'), iBr=ix('Branch'), iLob=ix('LOB'), iMrp=ix('MRP'), iClose=ix('Closing Qty');
+    if(iSer<0 || iCode<0 || iName<0) throw new Error('Columns Serial No. / Item Code / Item_Name not found.');
+    const str = v => v==null ? '' : (typeof v==='number' ? v.toFixed(0) : String(v).toUpperCase().replace(/[^A-Z0-9]/g,''));
+    const out = [];
+    for(let i=h+1;i<rows.length;i++){
+      const r = rows[i]; if(!r) continue;
+      const ser = str(r[iSer]), imei = iImei>=0 ? str(r[iImei]) : '';
+      if(!ser && !imei) continue;
+      const row = [ser, imei, r[iCode]||'', r[iName]||'', iBr>=0?(r[iBr]||''):'', iLob>=0?(r[iLob]||''):'', iMrp>=0?(r[iMrp]||''):''];
+      row.inStock = iClose<0 || Number(r[iClose]) > 0;
+      out.push(row);
+    }
+    // items with closing stock first, so the lookup finds the current branch first
+    out.sort((a,b) => (b.inStock?1:0) - (a.inStock?1:0));
+    if(!out.length) throw new Error('No serial / IMEI rows found.');
+    const N = 4000;
+    let res = null;
+    for(let i=0;i<out.length;i+=N){
+      busy(true, `Uploading ${Math.min(i+N,out.length)} / ${out.length}…`);
+      res = await call('uploadStockChunk', AUTH, out.slice(i,i+N), i===0, i+N>=out.length, f.name);
+    }
+    $('upInfo').textContent = `Done. ${res.rows} serials loaded from ${f.name}.`;
+    say('Stock updated.','ok');
+  }catch(e){ say(cleanErr(e),'err'); }
+  busy(false);
+}
+
+init();
+</script>
+</body>
+</html>
